@@ -1,5 +1,6 @@
 package cl.duoc.agenda.service.impl;
 
+import cl.duoc.agenda.dto.AgendaRequestDto;
 import cl.duoc.agenda.dto.AgendaResponseDto;
 import cl.duoc.agenda.model.Agenda;
 import cl.duoc.agenda.repository.AgendaRepository;
@@ -18,7 +19,7 @@ import java.util.List;
 public class AgendaServiceImpl implements AgendaService {
 
     private final AgendaRepository repository;
-    private final DoctorClient client;
+    private final DoctorClient doctorClient;
     private final PatientClient patientClient;
 
     private AgendaResponseDto toDto(Agenda entity) {
@@ -39,6 +40,12 @@ public class AgendaServiceImpl implements AgendaService {
         );
     }
 
+    private Agenda toEntity(AgendaRequestDto dto) {
+        return new Agenda(
+                dto.getId(), dto.getPatientId(), dto.getDoctorId(), dto.getDate()
+        );
+    }
+
     @Override
     public List<AgendaResponseDto> findAll() {
         return repository.findAll().stream().map(this::toDto).toList();
@@ -51,7 +58,7 @@ public class AgendaServiceImpl implements AgendaService {
 
     @Override
     public List<AgendaResponseDto> findByDoctorId(Long doctorId) {
-        if (client.findById(doctorId) == null) {
+        if (doctorClient.findById(doctorId) == null) {
             log.warn("Doctor not found with id {}", doctorId);
             return null;
         }
@@ -74,23 +81,31 @@ public class AgendaServiceImpl implements AgendaService {
     }
 
     @Override
-    public AgendaResponseDto create(Agenda agenda) {
+    public AgendaResponseDto create(AgendaRequestDto dto) {
         // validar que exista el doctor.
         // validar que exista el paciente
         // validar que exista disponibilidad.
-        return this.toDto(repository.save(agenda));
+        if (doctorClient.findById(dto.getDoctorId()) == null) {
+            log.warn("Doctor not found with id {}", dto.getDoctorId());
+            return null;
+        }
+        if (patientClient.findById(dto.getPatientId()) == null) {
+            log.warn("Patient not found with id {}", dto.getPatientId());
+            return null;
+        }
+        return this.toDto(repository.save(toEntity(dto)));
     }
 
     @Override
-    public AgendaResponseDto update(Agenda agenda) {
-        if (agenda.getId() == null) {
+    public AgendaResponseDto update(AgendaRequestDto dto) {
+        if (dto.getId() == null) {
             return null;
         }
-        if (findById(agenda.getId()) == null) {
+        if (findById(dto.getId()) == null) {
             return null;
         }
 
-        return this.toDto(repository.save(agenda));
+        return this.toDto(repository.save(toEntity(dto)));
     }
 
     @Override

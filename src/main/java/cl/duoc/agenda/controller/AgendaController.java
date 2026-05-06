@@ -1,13 +1,12 @@
 package cl.duoc.agenda.controller;
 
+import cl.duoc.agenda.dto.AgendaRequestDto;
 import cl.duoc.agenda.dto.AgendaResponseDto;
 import cl.duoc.agenda.service.AgendaService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -36,5 +35,13 @@ public class AgendaController {
     @GetMapping("/by-patient/{patientId}")
     public ResponseEntity<List<AgendaResponseDto>> findByPatientId(@PathVariable Long patientId) {
         return ResponseEntity.ok(service.findByPatientId(patientId));
+    }
+
+    @PostMapping
+    public ResponseEntity<AgendaResponseDto> create(@Valid @RequestBody AgendaRequestDto dto){
+        AgendaResponseDto response = service.create(dto);
+        if (response == null) return ResponseEntity.badRequest().build();
+
+        return ResponseEntity.created(null).body(service.create(dto));
     }
 }
